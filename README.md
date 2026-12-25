@@ -46,3 +46,67 @@ setup. This project runs with jetpack 6, with cuda 12.6. The following are the l
 
 Torch(2.8.0) : https://pypi.jetson-ai-lab.io/jp6/cu126/torch/2.8.0 <br />
 TorchVision(0.23.0): https://pypi.jetson-ai-lab.io/jp6/cu126/torchvision/0.23.0 <br />
+
+## Training the VLA model
+
+`vlaTrain.py` trains `SimpleVLA` (ResNet18 + DistilBERT) to match images with captions on 1000 Flickr8k
+images. The first run downloads about 400 MB of data plus the pretrained weights.
+
+Install torch on the Jetson (JetPack 6, Python 3.10):
+
+```bash
+pip3 install torch==2.8.0 torchvision==0.23.0 --index-url https://pypi.jetson-ai-lab.io/jp6/cu126
+```
+
+Or on an x86 machine with an NVIDIA GPU, inside a virtual environment:
+
+```bash
+pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
+```
+
+Then on either one:
+
+```bash
+pip3 install transformers==5.20.2 datasets==5.2.0 pillow==12.3.0 numpy==2.2.6 av==17.1.0
+```
+
+```bash
+python3 vlaTrain.py
+```
+
+To train the action head instead, which predicts a robot action from an image and an instruction:
+
+```bash
+python3 vlaActionTrain.py
+```
+
+This one uses 16 files of LIBERO-Goal (about 1.6 GB to download, and roughly twice that on disk). The loss
+is in normalized units: always predicting the average action scores about 1.0, lower is better.
+It also scores the start of each held-out episode with the right and with a wrong instruction. The bigger
+the difference, the more the model follows the instruction.
+
+All the training scripts print the device they use. If that says `cpu` on the Jetson, the wrong torch wheel is installed. If
+memory runs out, lower `batch_size` in the script.
+
+## Training for an SO-101 arm
+
+`so101Train.py` trains `ArmVLA` on demonstrations recorded with LeRobot, using one static camera. It takes
+the image, the instruction and the joint positions, and predicts the next second of joint targets.
+
+```bash
+python3 so101Train.py
+```
+
+By default it uses `youliangtan/so101-table-cleanup` (about 300 MB to download, plus 1.2 GB of decoded
+images in `data/`). For your own recordings, change `repo` and `camera` at the top of the script; `repo`
+can be a local folder. The trained model is saved to `so101_vla.pt`.
+
+How to read the output:
+
+- **Held-out error** should be well below the "holds still" error, or the model has learned nothing useful.
+- **With a wrong instruction** should be clearly higher than the held-out error. If they match, the model is
+  ignoring the instruction.
+
+When recording, mix the tasks: keep all the objects on the table, move everything between episodes, and
+switch task every episode. If each task is recorded in one go, the scene gives the task away and the model
+never needs to read the instruction.
