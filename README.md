@@ -67,7 +67,7 @@ pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorc
 Then on either one:
 
 ```bash
-pip3 install transformers==5.20.2 datasets==5.2.0 pillow==12.3.0 numpy==2.2.6 av==17.1.0
+pip3 install transformers==5.20.2 datasets==5.2.0 pillow==12.3.0 numpy==2.2.6 av==17.1.0 opencv-python-headless==5.1.0.95
 ```
 
 ```bash
@@ -110,3 +110,25 @@ How to read the output:
 When recording, mix the tasks: keep all the objects on the table, move everything between episodes, and
 switch task every episode. If each task is recorded in one go, the scene gives the task away and the model
 never needs to read the instruction.
+
+## Highlighting objects in a camera stream
+
+Type what to look for on a web page and it gets boxed in the live stream. This uses Grounding DINO, a
+pretrained detector that reads the text with BERT. It isn't one of the models trained here.
+
+List the cameras, then start it with the number of the one to use:
+
+```bash
+python3 highlight.py
+```
+
+```bash
+python3 highlight.py --camera 2
+```
+
+Then open http://localhost:8000. The first run downloads about 700 MB.
+
+- Separate several things with commas: `scissors, tape`.
+- Plain object names work best. Colors are unreliable: `red marker` may box a blue pen too.
+- Too slow? Use `--size 360`. Missing small things? Use `--size 800`.
+- To open the page from another computer, add `--host 0.0.0.0`. Anyone on that network can then watch.
